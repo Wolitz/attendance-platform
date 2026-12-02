@@ -125,6 +125,7 @@ test('sign up, onboard, check in with the code, leave, earn points', async () =>
   await page.getByText('100 bodova').waitFor();
   await shot(page, '07-u-krugu');
   await setTime(page, at('20:15'));
+  await shot(page, '07b-pre-odlaska');
   await page.getByRole('button', { name: 'Prijavi odlazak' }).click();
   await codeFor(page, CODE);
   await page.locator('.pass').getByText(/11h (19|20)min/).waitFor();
