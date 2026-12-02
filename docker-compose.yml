@@ -1,0 +1,22 @@
+# Try the platform with Docker: docker compose up, then open http://localhost:4100
+# This runs the English demo with invented people. For a real deployment remove DEMO and
+# DEMO_FLAVOR, set NODE_ENV=production, an https ORIGIN, SMTP_URL and your own DATA_KEY
+# (npm run setup writes one), and put an HTTPS reverse proxy in front.
+services:
+  app:
+    build: .
+    ports:
+      - "4100:4100"
+    environment:
+      DEMO: "1"
+      DEMO_FLAVOR: en
+      ORIGIN: http://localhost:4100
+      DB_PATH: /app/data/app.db
+      # A demo-only key. Never use this value for real data.
+      DATA_KEY: ZGVtby1vbmx5LWtleS1uZXZlci11c2UtZm9yLXJlYWw=
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+
+volumes:
+  data:

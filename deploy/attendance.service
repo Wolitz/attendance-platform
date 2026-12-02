@@ -1,0 +1,19 @@
+# /etc/systemd/system/attendance.service
+[Unit]
+Description=Attendance platform
+After=network-online.target
+
+[Service]
+User=attendance
+WorkingDirectory=/opt/attendance
+ExecStart=/usr/bin/node --env-file=.env server/main.ts
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/attendance/data
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

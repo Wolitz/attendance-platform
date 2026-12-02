@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # No install scripts: nothing from the registry runs during install.
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # The browser tests drive the Google Chrome that GitHub's Ubuntu runners include.
+      - run: npm run e2e
+      - run: npm audit --omit=dev --audit-level=high

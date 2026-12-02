@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+.env
+.env.*
+.git
+.claude
+docs
+tests
+e2e
+private
