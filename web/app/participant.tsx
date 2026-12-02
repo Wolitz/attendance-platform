@@ -313,6 +313,12 @@ export function Profile({ onOrganizer }: { onOrganizer: () => void }) {
         {snap.engagement.milestones?.next && <p className="small muted">{tr('{0} more to the next milestone.', [snap.engagement.milestones.next - snap.visits])}</p>}
       </section>}
 
+      {snap.certificates?.length > 0 && <section className="panel stack" aria-label={tr('Certificates')}>
+        <h2>{tr('Certificates')}</h2>
+        <div className="list">{snap.certificates.map((x) => <div key={x.id} className="item"><span className="grow">{x.title}{x.program && `, ${x.program}`}<br /><span className="small muted num">{formatDuration(x.minutes * MIN)} · {tr('{n, plural, one {# session} other {# sessions}}', { n: x.sessions })}</span></span>{x.revoked ? <span className="tag">{tr('Withdrawn')}</span> : <a className="btn sm soft" href={`/c/${x.code}`} target="_blank" rel="noopener">{tr('Open')}</a>}</div>)}</div>
+        <p className="small muted">{tr('Open a certificate to print it, save it as PDF or share its link. Anyone with the link can check it.')}</p>
+      </section>}
+
       {snap.organizer && <button className="btn big soft" onClick={onOrganizer}><Icon name="swap" />{tr('Switch to organizer mode')}</button>}
 
       {works.length > 0 && <section className="panel stack">

@@ -11,6 +11,7 @@ import { erasePerson, getPerson, phoneOf, rules, scaleAt, tiers, totals, updateP
 import { listWorkshops, withVerifiers } from '../domain/workshops.ts';
 import { syncEvents } from '../domain/attendance.ts';
 import { legal, legalVersion } from '../domain/legal.ts';
+import { certificatesOf } from '../domain/certificates.ts';
 import { DAY, HOUR, MIN, localDate } from '../../shared/time.ts';
 import type { Attendance, Me, Snapshot, SyncReply, Work } from '../../shared/types.ts';
 import * as S from './schemas.ts';
@@ -58,7 +59,7 @@ export function meRoutes(app: FastifyInstance, c: Ctx) {
       workshops: listWorkshops(c, now - 2 * DAY, now + 180 * DAY).map((w) => withVerifiers(c, w)),
       constellators: c.db.all<{ id: string; name: string }>(`SELECT id, name FROM licenses WHERE kind IN (${LEAD_KINDS.map((k) => `'${k}'`).join(',')}) AND active = 1 ORDER BY name`),
       following: c.db.all('SELECT license_id FROM follows WHERE person_id = ?', p.id).map((r) => r.license_id),
-      attendance: attendanceList(c, p.id), works: workList(c, p.id), scale: scaleAt(c, now), tiers: tiers(c), rules: rules(c), engagement: engagementOf(c, p.id, t.visits, now),
+      attendance: attendanceList(c, p.id), works: workList(c, p.id), certificates: certificatesOf(c, p.id), scale: scaleAt(c, now), tiers: tiers(c), rules: rules(c), engagement: engagementOf(c, p.id, t.visits, now),
       organizer: license ? { name: license.name, kind: license.kind as StaffKind, elevatedUntil: s.elevatedUntil, ...passkeysOf(s.accountId), hasPassword: !!s.account.password_hash } : null,
       pushKey: c.cfg.vapid?.publicKey ?? null, demo: c.cfg.demo, legal: legal(c), fields: fields(c),
     };

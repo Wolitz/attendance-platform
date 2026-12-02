@@ -49,10 +49,13 @@ export type Rules = {
 export const DEFAULT_RULES: Rules = {
   selfReportExit: true, offlineReview: false, dupWindowMin: 5, earlyCheckInMin: 120, lateCheckOutMin: 360,
 };
+/** A certificate of attended hours, as its holder and administrators see it in the app. */
+export type Certificate = { id: string; code: string; title: string; program: string | null; from: string; to: string; minutes: number; sessions: number; issuedAt: number; revoked: boolean };
+
 export type Snapshot = {
   serverNow: number; org: OrgPublic; me: Me; legal: import('./legal.ts').LegalTexts; fields: CustomField[]; totalPoints: number; visits: number;
   workshops: ActiveWorkshop[]; constellators: { id: string; name: string }[]; following: string[];
-  attendance: Attendance[]; works: Work[]; scale: Scale; tiers: Tier[];
+  attendance: Attendance[]; works: Work[]; certificates: Certificate[]; scale: Scale; tiers: Tier[];
   /** Weekly streaks and visit milestones; null when the organization switched them off. */
   engagement: { streak: { current: number; best: number } | null; milestones: { reached: number[]; next: number | null; all: number[] } | null };
   organizer: { name: string; kind: import('./roles.ts').StaffKind; elevatedUntil: number; hasPasskey: boolean; hasPassword: boolean; passkeyIds: string[] } | null;

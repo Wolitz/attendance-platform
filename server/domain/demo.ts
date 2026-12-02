@@ -11,6 +11,7 @@ import { createPerson, saveSetting, setting } from './people.ts';
 import { createWorkshop, getWorkshop } from './workshops.ts';
 import { createSeries } from './series.ts';
 import { checkIn, checkOut } from './attendance.ts';
+import { issueCertificate } from './certificates.ts';
 import { weakCode } from '../../shared/code.ts';
 import { GDPR_VERSION, WAIVER_VERSION } from '../../shared/legal.ts';
 import { addDays, DAY, HOUR, localDate, MIN, zonedToUtc } from '../../shared/time.ts';
@@ -229,6 +230,9 @@ export async function seedDemo(c: Ctx & { cfg: Config }, round = '1', flavor: Fl
     c.db.run('UPDATE workshops SET program_id = ? WHERE id = ?', leaders, live);
   }
   at = NOW;
+  // A certificate of hours to open from Ana's profile.
+  const first = c.db.get<{ d: string | null }>(`SELECT MIN(day) d FROM attendance WHERE person_id = ? AND review = 'ok' AND check_out IS NOT NULL`, ana)?.d;
+  if (first) issueCertificate(c, 'demo', { personId: ana, programId: null, from: first, to: today });
 }
 
 /** What the client gets: addresses, logins, codes and steps. Contains passwords, so it is sent privately. */

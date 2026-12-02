@@ -1,15 +1,10 @@
-import qrcode from 'qrcode-generator';
+import { qrPath } from '../../shared/qr.ts';
 
 /** A QR code drawn as one SVG path: no HTML strings, so it works under Trusted Types. */
 export function Qr({ text, size = 240, label }: { text: string; size?: number; label: string }) {
-  const q = qrcode(0, 'M');
-  q.addData(text);
-  q.make();
-  const n = q.getModuleCount(), m = 2;
-  let d = '';
-  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) d += `M${col + m} ${r + m}h1v1h-1z`;
+  const { d, size: n } = qrPath(text);
   return (
-    <svg className="qr" width={size} height={size} viewBox={`0 0 ${n + 2 * m} ${n + 2 * m}`} role="img" aria-label={label} shapeRendering="crispEdges">
+    <svg className="qr" width={size} height={size} viewBox={`0 0 ${n} ${n}`} role="img" aria-label={label} shapeRendering="crispEdges">
       <rect width="100%" height="100%" fill="#fff" />
       <path d={d} fill="#000" />
     </svg>

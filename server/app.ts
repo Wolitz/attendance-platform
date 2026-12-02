@@ -17,6 +17,7 @@ import { oidcRoutes, type Provider } from './routes/oidc.ts';
 import { meRoutes } from './routes/me.ts';
 import { orgRoutes } from './routes/org.ts';
 import { adminRoutes } from './routes/admin.ts';
+import { certificateRoutes } from './routes/certificates.ts';
 import { current, SINGLE_ORG, tenant, Tenants } from './tenancy.ts';
 import { logoOf, orgPublic, orgSettings } from './domain/org.ts';
 import { localeOf, runWithT, setFallbackTranslator, translatorFor } from './i18n.ts';
@@ -69,7 +70,7 @@ export async function buildApp(cfg: Config, opts: AppOptions = {}) {
     referrerPolicy: { policy: 'no-referrer' }, strictTransportSecurity: https ? { maxAge: 63_072_000, includeSubDomains: true } : false,
   });
   await app.register(cookie);
-  if (opts.rateLimits !== false) await app.register(rateLimit, { max: 400, timeWindow: '1 minute', allowList: (req) => !req.url.startsWith('/api/') });
+  if (opts.rateLimits !== false) await app.register(rateLimit, { max: 400, timeWindow: '1 minute', allowList: (req) => !req.url.startsWith('/api/') && !req.url.startsWith('/c/') });
   await app.register(multipart, { limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 2, parts: 3 } });
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (req, body, done) => {
     // Only Apple's sign-in callback posts forms.
@@ -128,6 +129,7 @@ export async function buildApp(cfg: Config, opts: AppOptions = {}) {
   meRoutes(app, c);
   orgRoutes(app, c);
   adminRoutes(app, c);
+  certificateRoutes(app, c);
 
   const hasWeb = existsSync(join(cfg.webDir, 'app', 'index.html'));
   if (hasWeb) {

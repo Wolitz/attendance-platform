@@ -34,6 +34,7 @@ What the platform protects against, how, and what it does not prevent. To report
 - The audit log cannot be edited or deleted, and any change made outside the app is detected.
 - GDPR: export and deletion from the profile. Deletion removes name, contact details, topics and the account; attendance stays, anonymised.
 - Excel import: at most 8 MB, protected against zip and XML bombs; text never becomes a formula on export.
+- Certificates: anyone with a certificate's code can open it, so the participant decides who sees it. Codes have 60 random bits and are stored only as a keyed hash plus an encrypted copy; the page is rate-limited, not indexed by search engines, and never cached. A withdrawn certificate shows no personal data.
 - Logos: PNG, JPEG or WebP only, detected by content, at most 256 KB. SVG is refused because it can carry scripts.
 
 ## Server

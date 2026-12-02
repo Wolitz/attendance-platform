@@ -17,6 +17,7 @@ Attendance, points and engagement for workshops, classes, retreats and courses. 
 
 - **Check-in that works offline.** Each session gets a six-digit code and QR code. The phone records the time when the code is entered and syncs later; the server checks the clock and the code. Optional codes that change every 30 seconds, still offline-capable.
 - **Organizer mode** on the same app: live room view, door list (member number or name, walk-in guests), check out everyone at the end, recurring series, personal assignments.
+- **Certificates of attended hours**: an administrator issues one per participant for a period, optionally for one program. The participant opens it from their profile, prints it or saves it as PDF, and anyone can check it through its code or QR code. Certificates can be withdrawn.
 - **Points, levels, streaks and milestones**, all configurable, or off.
 - **Admin panel**: dashboard, participants, sessions and programs, staff roles, rules, Excel import with preview and undo, CSV and Excel export, audit log.
 - **Your organization's look and words**: colour, logo, name, sign-in line, legal texts, custom participant fields, and wording presets (session or workshop, facilitator…).
@@ -75,7 +76,7 @@ Admin panel → *Excel import* → *Download the template*. Three sheets: partic
 
 ```sh
 npm run dev       # builds the app, runs the server and restarts it when server code changes
-npm run check     # typecheck, 106 API and unit tests, build, 12 browser tests
+npm run check     # typecheck, 109 API and unit tests, build, 12 browser tests
 ```
 
 The browser tests drive a real Chrome (offline mode, moved clock, passkeys, QR through the camera, rotating codes) and need Chrome installed. `npm run load` measures speed with 5,000 members.

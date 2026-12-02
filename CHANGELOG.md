@@ -12,6 +12,9 @@ The first version prepared for publication. It grew out of an attendance app use
 - Organizer mode on the phone: live room view, door list by member number or name, walk-in guests, check out everyone at once (offline too), confirmations.
 - Programs and weekly recurring series; each generated session has its own code.
 
+### Certificates
+- Certificates of attended hours: issued by an administrator for a period and, optionally, one program; only confirmed visits with both check-in and check-out count. The contents are frozen at issue. Each has a 12-character code and a QR code leading to a public page (`/c/<code>`) that shows whether it is valid; it prints to A4 or saves as PDF from the browser. Certificates can be withdrawn, and erasing a participant withdraws theirs. Migration 6.
+
 ### Engagement
 - Points by completed hours with a daily cap, levels, weekly streaks and visit milestones, all configurable or off.
 - Dashboard: participants, visits, people in the room, active in 30 and 90 days, share who came back, recent sessions with average stay, visits by program.
@@ -35,4 +38,4 @@ The first version prepared for publication. It grew out of an attendance app use
 
 ### Project
 - Licence AGPL-3.0-or-later; contributor licence agreement; security policy; code of conduct.
-- Docker image and `docker-compose.yml` with an English demo; GitHub Actions CI running typecheck, 106 API and unit tests, build and 12 browser tests.
+- Docker image and `docker-compose.yml` with an English demo; GitHub Actions CI running typecheck, 109 API and unit tests, build and 12 browser tests.

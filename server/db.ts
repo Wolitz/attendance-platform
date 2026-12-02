@@ -141,6 +141,14 @@ export const MIGRATIONS: Migration[] = [
   `,
   // 5: answers to the organization's own participant fields, encrypted.
   `ALTER TABLE persons ADD COLUMN custom_enc TEXT;`,
+  // 6: certificates of attended hours. The contents are frozen at issue; the code is looked up by its keyed hash.
+  `CREATE TABLE certificates (
+    id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, code_enc TEXT NOT NULL, person_id TEXT NOT NULL REFERENCES persons(id),
+    program_id TEXT REFERENCES programs(id), title TEXT NOT NULL, from_day TEXT NOT NULL, to_day TEXT NOT NULL,
+    minutes INTEGER NOT NULL, sessions INTEGER NOT NULL, details TEXT NOT NULL,
+    issued_by TEXT NOT NULL, issued_at INTEGER NOT NULL, revoked_at INTEGER
+  ) STRICT;
+  CREATE INDEX certificates_person ON certificates(person_id);`,
 ];
 
 export class Db {

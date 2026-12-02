@@ -13,10 +13,10 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('attendance-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// The app itself comes from the phone, always. Personal data (/api) and the admin panel are never cached here.
+// The app itself comes from the phone, always. Personal data (/api), the admin panel and certificates (/c/) are never cached here.
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || u.pathname.startsWith('/admin')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || /^\/(api\/|admin|c\/|certificate\.)/.test(u.pathname)) return;
   const key = e.request.mode === 'navigate' ? '/' : u.pathname;
   e.respondWith(caches.open(CACHE).then((c) => c.match(key)).then((hit) => hit ?? fetch(e.request)));
 });

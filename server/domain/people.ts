@@ -119,6 +119,8 @@ export function erasePerson(c: Ctx, id: string) {
     c.db.run('DELETE FROM follows WHERE person_id = ?', id);
     c.db.run(`UPDATE works SET topic_enc = NULL, status = CASE WHEN status IN ('waiting','planned') THEN 'cancelled' ELSE status END WHERE person_id = ?`, id);
     c.db.run(`UPDATE adjustments SET reason = 'obrisan korisnik' WHERE person_id = ?`, id);
+    // Certificates stop working and lose the name and the sessions.
+    c.db.run(`UPDATE certificates SET revoked_at = COALESCE(revoked_at, ?), details = ? WHERE person_id = ?`, c.now(), JSON.stringify({ name: '', org: '', program: null, sessions: [] }), id);
     c.db.update('persons', id, {
       first_name: 'Obrisan', last_name: 'korisnik', search: '', email: null, phone_enc: null, city: null, source: null, waiver_name: null,
       block_note_enc: null, deleted_at: c.now(),

@@ -13,8 +13,8 @@ import { api, ApiError, get, patch, post, put } from '../ui/api.ts';
 import { Empty, Field, Form, Icon, Logo, PhoneInput, Sheet, toast, toastError, Toasts, useAction } from '../ui/kit.tsx';
 import { formatMemberNo } from '../../shared/code.ts';
 import { Qr } from '../ui/qr.tsx';
-import { displayLocale, formatDate, formatDay, formatDayMonth, formatDuration, localTime } from '../../shared/time.ts';
-import type { Attendance, LiveRow, Work } from '../../shared/types.ts';
+import { displayLocale, formatDate, formatDay, formatDayMonth, formatDuration, localDate, localTime, MIN, zonedToUtc } from '../../shared/time.ts';
+import type { Attendance, Certificate, LiveRow, Work } from '../../shared/types.ts';
 
 const nf = (n: number) => n.toLocaleString(displayLocale());
 let onSignedOut = () => {};
@@ -134,12 +134,12 @@ function People() {
     </Page>
   );
 }
-type Detail = Person & { custom: Record<string, string | boolean>; fields: CField[]; blockNote: string | null; hasAccount: boolean; consent: { gdprAt: number | null; gdprMethod: string | null; waiverAt: number | null; waiverMethod: string | null; waiverName: string | null }; attendance: Attendance[]; works: Work[]; adjustments: { id: string; amount: number; visits: number; reason: string; created_at: number }[] };
+type Detail = Person & { certificates: Certificate[]; custom: Record<string, string | boolean>; fields: CField[]; blockNote: string | null; hasAccount: boolean; consent: { gdprAt: number | null; gdprMethod: string | null; waiverAt: number | null; waiverMethod: string | null; waiverName: string | null }; attendance: Attendance[]; works: Work[]; adjustments: { id: string; amount: number; visits: number; reason: string; created_at: number }[] };
 const METHOD: Record<string, string> = { digital: tr('in the app'), paper: tr('on paper'), import: tr('from Excel') };
 const WORK: Record<string, string> = { waiting: tr('Waiting for a date'), planned: tr('Planned'), done: tr('Mark done'), cancelled: tr('Cancelled') };
 function PersonSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [p, reload] = useData<Detail>(`/api/admin/persons/${id}`);
-  const [mode, setMode] = useState<'' | 'edit' | 'block' | 'adjust' | 'erase' | 'work'>('');
+  const [mode, setMode] = useState<'' | 'edit' | 'block' | 'adjust' | 'erase' | 'work' | 'cert'>('');
   const done = (msg: string) => { toast(msg); setMode(''); reload(); };
   if (!p) return <Sheet title={tr('Participant')} onClose={onClose}><Wait /></Sheet>;
   return (
@@ -152,11 +152,13 @@ function PersonSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <div><dt>GDPR</dt><dd>{p.consent.gdprAt ? `${formatDate(p.consent.gdprAt)} ${METHOD[p.consent.gdprMethod ?? ''] ?? ''}` : tr('None')}</dd></div><div><dt>{tr('Statement')}</dt><dd>{p.consent.waiverAt ? `${formatDate(p.consent.waiverAt)} ${METHOD[p.consent.waiverMethod ?? ''] ?? ''}` : tr('None')}</dd></div><div><dt>{tr('Account')}</dt><dd>{p.hasAccount ? tr('Uses the app') : tr('No app')}</dd></div>
         </dl>
         {p.fields?.length > 0 && <dl className="facts">{p.fields.map((x) => <div key={x.id}><dt>{x.label}</dt><dd>{typeof p.custom[x.id] === 'boolean' ? (p.custom[x.id] ? tr('Yes') : tr('No')) : (p.custom[x.id] as string) || '—'}</dd></div>)}</dl>}
-        <div className="row wrap"><button className="btn sm soft" onClick={() => setMode('edit')}>{tr('Edit details')}</button><button className="btn sm soft" onClick={() => setMode('adjust')}>{tr('Correct points')}</button><button className="btn sm soft" onClick={() => setMode('work')}><Icon name="heart" size={18} />{tr('Give an assignment')}</button><button className="btn sm ghost" onClick={() => setMode('block')}>{p.blocked ? tr('Remove block') : tr('Block')}</button><button className="btn sm ghost" onClick={() => setMode('erase')}>{tr('Erase (GDPR)')}</button></div>
+        <div className="row wrap"><button className="btn sm soft" onClick={() => setMode('edit')}>{tr('Edit details')}</button><button className="btn sm soft" onClick={() => setMode('adjust')}>{tr('Correct points')}</button><button className="btn sm soft" onClick={() => setMode('work')}><Icon name="heart" size={18} />{tr('Give an assignment')}</button><button className="btn sm soft" onClick={() => setMode('cert')}>{tr('Certificate of hours')}</button><button className="btn sm ghost" onClick={() => setMode('block')}>{p.blocked ? tr('Remove block') : tr('Block')}</button><button className="btn sm ghost" onClick={() => setMode('erase')}>{tr('Erase (GDPR)')}</button></div>
         {mode === 'edit' && <EditPerson p={p} done={done} />}
         {mode === 'adjust' && <Adjust id={p.id} done={done} />}
         {mode === 'work' && <div className="panel"><AssignForm personId={p.id} done={() => done(tr('The assignment is given. The session organizer sees it in the app.'))} /></div>}
         {mode === 'block' && <Block p={p} done={done} />}
+        {mode === 'cert' && <CertForm p={p} done={done} />}
+        <Certificates list={p.certificates} reload={reload} />
         {mode === 'erase' && <Erase id={p.id} done={() => { toast(tr('The data was erased.')); onClose(); }} />}
         {p.works.length > 0 && <section className="stack"><h3>{tr('Assignments')}</h3><div className="list">{p.works.map((k) => <div key={k.id} className="item"><span className="grow">{tr('Assignment {0}', [k.ordinal])}{k.workshopTitle && `, ${k.workshopTitle}`}{k.topic && <><br /><span className="small muted">{k.topic}</span></>}</span><span className="tag">{WORK[k.status]}</span>{k.date && <span className="num small nowrap">{formatDate(k.date)}</span>}</div>)}</div></section>}
         <section className="stack"><h3>{tr('Attendance')}</h3>{p.attendance.length === 0 && <p className="muted">{tr('No visits.')}</p>}
@@ -165,6 +167,30 @@ function PersonSheet({ id, onClose }: { id: string; onClose: () => void }) {
       </div>
     </Sheet>
   );
+}
+function CertForm({ p, done }: { p: Detail; done: (m: string) => void }) {
+  const [progs] = useData<Prog[]>('/api/admin/programs');
+  const first = p.attendance.length ? localDate(Math.min(...p.attendance.map((a) => a.checkIn))) : localDate(Date.now());
+  const [f, setF] = useState({ programId: '', from: first, to: localDate(Date.now()), title: '' });
+  const [h, setH] = useState<{ minutes: number; sessions: number } | null>(null);
+  useEffect(() => {
+    if (!f.from || !f.to) return;
+    const q = new URLSearchParams({ from: f.from, to: f.to, ...(f.programId ? { programId: f.programId } : {}) });
+    get<{ minutes: number; sessions: number }>(`/api/admin/persons/${p.id}/hours?${q}`).then(setH, () => setH(null));
+  }, [p.id, f.from, f.to, f.programId]);
+  return <div className="panel"><Form submit={tr('Issue the certificate')} onSubmit={async () => { await post(`/api/admin/persons/${p.id}/certificates`, { programId: f.programId || null, from: f.from, to: f.to, ...(f.title.trim() ? { title: f.title } : {}) }); done(tr('The certificate is issued. The participant sees it in the app.')); }}>
+    <Field label={tr('Program')}><select value={f.programId} onChange={(e) => setF({ ...f, programId: e.target.value })}><option value="">{tr('All sessions')}</option>{(progs ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <div className="two"><Field label={tr('From')}><input type="date" value={f.from} max={f.to} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field><Field label={tr('To')}><input type="date" value={f.to} min={f.from} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field></div>
+    <Field label={tr('Title (optional)')} hint={tr('Empty: “Certificate of attendance”.')}><input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+    <p className="small" aria-live="polite">{h === null ? '' : h.sessions === 0 ? tr('There are no completed visits in this period.') : tr('{0} in {n, plural, one {# session} other {# sessions}}', { 0: formatDuration(h.minutes * MIN), n: h.sessions })}</p>
+  </Form></div>;
+}
+function Certificates({ list, reload }: { list: Certificate[]; reload: () => void }) {
+  const [, run] = useAction();
+  if (!list?.length) return null;
+  const day = (d: string) => formatDate(zonedToUtc(d, '12:00'));
+  const revoke = (x: Certificate) => { if (confirm(tr('Withdraw the certificate {0}? Anyone checking it will see that it is no longer valid.', [x.code]))) void run(async () => { await post(`/api/admin/certificates/${x.id}/revoke`, {}); reload(); }, tr('The certificate is withdrawn.')); };
+  return <section className="stack"><h3>{tr('Certificates')}</h3><div className="list">{list.map((x) => <div key={x.id} className="item"><span className="grow">{x.title}{x.program && `, ${x.program}`}<br /><span className="small muted num">{day(x.from)} – {day(x.to)} · {formatDuration(x.minutes * MIN)} · <span className="nowrap">{x.code}</span></span></span>{x.revoked ? <span className="tag">{tr('Withdrawn')}</span> : <><a className="btn sm soft" href={`/c/${x.code}`} target="_blank" rel="noopener">{tr('Open')}</a><button className="btn sm ghost" onClick={() => revoke(x)}>{tr('Withdraw')}</button></>}</div>)}</div></section>;
 }
 function EditPerson({ p, done }: { p: Detail; done: (m: string) => void }) {
   const [f, setF] = useState({ firstName: p.firstName, lastName: p.lastName, phone: p.phone ?? '', city: p.city ?? '', email: p.email ?? '' });

@@ -18,6 +18,7 @@ import { erasePerson, fullName, getPerson, phoneOf, rules, saveSetting, scaleAt,
 import { getWorkshop } from '../domain/workshops.ts';
 import { liveRows } from '../domain/attendance.ts';
 import { attendanceList, workList } from './me.ts';
+import { certificatesOf } from '../domain/certificates.ts';
 import { validScale } from '../../shared/scoring.ts';
 import { DAY, formatDate, formatDuration, HOUR, localTime, MIN } from '../../shared/time.ts';
 import type { Row } from '../db.ts';
@@ -168,7 +169,7 @@ export function adminRoutes(app: FastifyInstance, c: Ctx) {
     const p = person(req.params.id);
     return {
       ...rowOf({ ...p, ...totals(c, p.id) }), blockNote: c.vault.open('persons.block_note', p.block_note_enc), hasAccount: !!c.db.get('SELECT 1 FROM accounts WHERE person_id = ?', p.id),
-      custom: customOf(c, p), fields: fields(c), consent: { gdprAt: p.gdpr_at, gdprMethod: p.gdpr_method, waiverAt: p.waiver_at, waiverMethod: p.waiver_method, waiverName: p.waiver_name }, attendance: attendanceList(c, p.id), works: workList(c, p.id),
+      custom: customOf(c, p), fields: fields(c), certificates: certificatesOf(c, p.id), consent: { gdprAt: p.gdpr_at, gdprMethod: p.gdpr_method, waiverAt: p.waiver_at, waiverMethod: p.waiver_method, waiverName: p.waiver_name }, attendance: attendanceList(c, p.id), works: workList(c, p.id),
       adjustments: c.db.all('SELECT id, amount, visits, reason, created_at FROM adjustments WHERE person_id = ? ORDER BY created_at DESC', p.id),
     };
   });
