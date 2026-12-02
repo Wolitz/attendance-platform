@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Browser, type BrowserContext, chromium, type Page } from 'playwright-core';
+import { type Browser, type BrowserContext, chromium, type Locator, type Page } from 'playwright-core';
 import { buildApp } from '../server/app.ts';
 import { loadConfig } from '../server/config.ts';
 import { fromBase32, hashPassword, totpAt } from '../server/lib/crypto.ts';
@@ -66,6 +66,21 @@ function watch(page: Page) {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text())) problems.push(m.text()); });
   page.on('pageerror', (e) => problems.push(String(e)));
 }
+/**
+ * Clicks once the screen has settled. After the phone's clock jumps, the screen may redraw for a moment, which
+ * replaces the button; on slow machines Playwright's own retries kept catching it mid-redraw. Wait until the same
+ * element has stayed in the page for a short while, and try again if it is replaced.
+ */
+const clickSettled = async (page: Page, l: Locator) => {
+  for (let i = 0; i < 20; i++) {
+    const el = await l.elementHandle({ timeout: 5000 });
+    await page.waitForTimeout(250);
+    if (await el.evaluate((x) => x.isConnected).catch(() => false)) {
+      try { await el.click({ timeout: 2000 }); return; } catch { /* replaced during the click: try again */ }
+    }
+  }
+  throw new Error('The button never stayed on screen long enough to click.');
+};
 const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(350); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); } };
 const setTime = async (page: Page, t: number, server = true) => { if (server) clock = t; await page.clock.setSystemTime(t); };
 const lastCode = () => /(\d{6})/.exec(srv.c.mail.outbox.at(-1)!.text)![1];
@@ -126,7 +141,7 @@ test('sign up, onboard, check in with the code, leave, earn points', async () =>
   await shot(page, '07-u-krugu');
   await setTime(page, at('20:15'));
   await shot(page, '07b-pre-odlaska');
-  await page.getByRole('button', { name: 'Prijavi odlazak' }).click();
+  await clickSettled(page, page.getByRole('button', { name: 'Prijavi odlazak' }));
   await codeFor(page, CODE);
   await page.locator('.pass').getByText(/11h (19|20)min/).waitFor();
   await page.locator('.pass').getByText('300').waitFor();
